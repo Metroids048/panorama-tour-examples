@@ -1,0 +1,41 @@
+name: Publish panorama examples
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: panorama-pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/configure-pages@v5
+      - name: Verify and stage the original release
+        run: |
+          set -euo pipefail
+          test "$(wc -l < public-release.sha256)" -eq 260
+          mkdir -p _site
+          cut -c 67- public-release.sha256 | xargs -P 6 -n 1 bash -e -c '
+            path="$1"
+            mkdir -p "_site/$(dirname "$path")"
+            curl --fail --silent --show-error --location --retry 2 --connect-timeout 15 --max-time 60 "https://panorama-tour-examples.vercel.app/$path" -o "_site/$path"
+          ' staged-file
+          (cd _site && sha256sum --check ../public-release.sha256 --quiet)
+          test -f _site/index.html
+          echo "Verified all 260 original release files against SHA-256 checksums."
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
