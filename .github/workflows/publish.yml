@@ -34,6 +34,12 @@ jobs:
           (cd _site && sha256sum --check ../public-release.sha256 --quiet)
           test -f _site/index.html
           echo "Verified all 260 original release files against SHA-256 checksums."
+      - name: Apply the AgriLab fast-loading viewer
+        run: |
+          set -euo pipefail
+          cp optimized/agrilab.html _site/agrilab.html
+          cp optimized/media/fast-*.webp _site/media/
+          (cd _site && sha256sum --check ../optimized.sha256 --quiet)
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site
